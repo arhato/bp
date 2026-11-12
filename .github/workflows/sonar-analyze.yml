@@ -1,0 +1,21 @@
+name: Analyze code with SonarQube
+
+on:
+    workflow_dispatch:    
+
+jobs:
+#    sonarqube:
+#        runs-on: ubuntu-latest
+#        steps:
+#            -   uses: actions/checkout@v7
+#                with:
+#                    fetch-depth: 0
+#            -   name: SonarQube Scan
+#                uses: SonarSource/sonarqube-scan-action@v8.3.0
+#                with:
+#                    projectBaseDir: .
+#                    args: >
+#                        -Dsonar.organization=arhato
+#                        -Dsonar.projectKey=arhato_bmi-exercise
+#                env:
+#                    SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
