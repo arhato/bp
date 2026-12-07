@@ -24,18 +24,7 @@
     <ItemGroup>
         <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting"/>
     </ItemGroup>
-
-    <ItemGroup>
-      <ReqnrollFeatureFile Include=".feature">
-        <Visible>true</Visible>
-        <NormalizedLogicalName>.feature</NormalizedLogicalName>
-        <CodeBehindFile>.feature.cs</CodeBehindFile>
-        <MessagesFile>obj\Debug/net10.0/.feature.ndjson</MessagesFile>
-        <MessagesResourceName>.feature.ndjson</MessagesResourceName>
-        <FeatureFileResourceName>.feature</FeatureFileResourceName>
-      </ReqnrollFeatureFile>
-    </ItemGroup>
-
+    
     <ItemGroup>
       <ProjectReference Include="..\BPCalculator\BPCalculator.csproj" />
     </ItemGroup>
