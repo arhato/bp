@@ -53,8 +53,22 @@ jobs:
                 with:
                     dotnet-version: ${{ env.DOTNET_VERSION }}
 
+            -   name: Set up dependency caching for faster builds
+                uses: actions/cache@v6
+                with:
+                    path: ~/.nuget/packages
+                    key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+                    restore-keys: |
+                        ${{ runner.os }}-nuget-
+
+            -   name: Build
+                run: dotnet build --configuration Release
+
+            -   name: Install Playwright browsers
+                run: pwsh E2ETests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+
             -   name: Test with dotnet
-                run: dotnet test --configuration Release
+                run: dotnet test --configuration Release --no-build
     
     deploy:
         permissions:
