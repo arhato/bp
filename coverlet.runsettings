@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <DataCollectionRunSettings>
+    <DataCollectors>
+      <DataCollector friendlyName="XPlat code coverage">
+        <Configuration>
+          <Format>opencover,cobertura</Format>
+          <Exclude>[*Tests]*</Exclude>
+          <Exclude>[BPCalculator]BPCalculator.Pages.*</Exclude>
+          <ExcludeByFile>**/Program.cs,**/Startup.cs</ExcludeByFile>
+          <ExcludeByFile>**/*.cshtml</ExcludeByFile>
+        </Configuration>
+      </DataCollector>
+    </DataCollectors>
+  </DataCollectionRunSettings>
+</RunSettings>
