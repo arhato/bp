@@ -35,7 +35,7 @@ namespace BPCalculator
                     return BPCategory.High;
                 if (Systolic >= 120 || Diastolic >= 80)
                     return BPCategory.PreHigh;
-                if (Systolic >= 90 && Diastolic >= 60)
+                if (Systolic >= 90 || Diastolic >= 60)
                     return BPCategory.Ideal;
                 return BPCategory.Low;
             }
