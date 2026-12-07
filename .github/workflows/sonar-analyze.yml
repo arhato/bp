@@ -12,10 +12,5 @@ jobs:
                     fetch-depth: 0
             -   name: SonarQube Scan
                 uses: SonarSource/sonarqube-scan-action@v8.5.1
-                with:
-                    projectBaseDir: .
-                    args: >
-                        -Dsonar.organization=arhato
-                        -Dsonar.projectKey=arhato_bp
                 env:
                     SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
