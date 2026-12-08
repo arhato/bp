@@ -14,7 +14,7 @@ on:
 
 permissions:
     contents: read
-        
+
 jobs:
     deploy:
         name: Deploy to Azure
@@ -23,7 +23,7 @@ jobs:
         environment:
             name: "Development"
             url: ${{ steps.deploy-to-webapp.outputs.webapp-url }}
-        permissions: 
+        permissions:
             actions: read
         steps:
             -   name: Download artifact from CI pipeline
@@ -59,7 +59,7 @@ jobs:
     
     performance:
         name: Performance test on staging (k6)
-        needs: deploy
+        needs: [ deploy, e2e, pentest ]
         runs-on: ubuntu-latest
         environment: "Development"
         steps:
