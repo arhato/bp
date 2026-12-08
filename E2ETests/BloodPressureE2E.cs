@@ -1,26 +1,51 @@
-﻿namespace E2ETests;
+﻿using Microsoft.Playwright;
+
+namespace E2ETests;
 
 [TestClass]
+[TestCategory("E2E")]
 public class BloodPressureE2E : PageTest
 {
-    [TestMethod]
-    public async Task HomepageHasPlaywrightInTitleAndGetStartedLinkLinkingToTheIntroPage()
+    private static readonly string BaseUrl =
+        Environment.GetEnvironmentVariable("BASE_URL") ?? "http://localhost:5000";
+
+    private async Task SubmitReadingAsync(int systolic, int diastolic)
     {
-        await Page.GotoAsync("https://playwright.dev");
+        await Page.GotoAsync(BaseUrl);
+        await Page.GetByLabel("Systolic", new() { Exact = true }).FillAsync(systolic.ToString());
+        await Page.GetByLabel("Diastolic", new() { Exact = true }).FillAsync(diastolic.ToString());
+        await Page.GetByRole(AriaRole.Button, new() { Name = "Submit" }).ClickAsync();
+    }
 
-        // Expect a title "to contain" a substring.
-        await Expect(Page).ToHaveTitleAsync(new Regex("Playwright"));
+    [TestMethod]
+    public async Task HomePage_Loads()
+    {
+        await Page.GotoAsync(BaseUrl);
+        await Expect(Page).ToHaveTitleAsync(new Regex("BP Category Calculator"));
+    }
 
-        // create a locator
-        var getStarted = Page.Locator("text=Get Started");
+    [TestMethod]
+    [DataRow(80, 50, "Low Blood Pressure")]
+    [DataRow(110, 70, "Ideal Blood Pressure")]
+    [DataRow(130, 70, "Pre-High Blood Pressure")]
+    [DataRow(150, 95, "High Blood Pressure")]
+    public async Task ValidReading_ShowsCategory(int systolic, int diastolic, string expected)
+    {
+        await SubmitReadingAsync(systolic, diastolic);
+        await Expect(Page.GetByText(expected, new() { Exact = true })).ToBeVisibleAsync();
+    }
 
-        // Expect an attribute "to be strictly equal" to the value.
-        await Expect(getStarted).ToHaveAttributeAsync("href", "/docs/intro");
+    [TestMethod]
+    public async Task SystolicOutOfRange_ShowsValidationError()
+    {
+        await SubmitReadingAsync(200, 80);
+        await Expect(Page.GetByText("Invalid Systolic Value")).ToBeVisibleAsync();
+    }
 
-        // Click the get started link.
-        await getStarted.ClickAsync();
-
-        // Expects the URL to contain intro.
-        await Expect(Page).ToHaveURLAsync(new Regex(".*intro"));
+    [TestMethod]
+    public async Task SystolicNotHigherThanDiastolic_ShowsError()
+    {
+        await SubmitReadingAsync(90, 95);
+        await Expect(Page.GetByText("Systolic must be greater than Diastolic")).ToBeVisibleAsync();
     }
 }
