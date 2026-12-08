@@ -1,6 +1,7 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using BPCalculator;
 using BPCalculator.Pages;
+using Microsoft.Extensions.Logging.Abstractions;
 using Reqnroll;
 
 namespace BDDTests;
@@ -32,7 +33,7 @@ public sealed class BloodPressureBDD
     [When("the reading is submitted")]
     public void WhenTheReadingIsSubmitted()
     {
-        var model = new BloodPressureModel { BP = _reading };
+        var model = new BloodPressureModel(NullLogger<BloodPressureModel>.Instance) { BP = _reading };
         model.OnPost();
         _errors.AddRange(model.ModelState.Values
             .SelectMany(v => v.Errors)

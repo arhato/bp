@@ -99,7 +99,7 @@ jobs:
                 with:
                     target: ${{ vars.BASE_URL }}
 #                    rules_file_name: .zap/rules.tsv
-#                    allow_issue_writing: false
+                    allow_issue_writing: false
     e2e:
         name: E2E tests (Playwright)
         needs: deploy
