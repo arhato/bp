@@ -4,7 +4,6 @@ using System.Diagnostics;
 using BPCalculator.Pages;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace UnitTests;
@@ -139,7 +138,7 @@ public sealed class BloodPressureTests
         [TestMethod]
         public void Error_ShowRequestId_FalseWhenEmpty()
         {
-            var model = CreateErrorModel("x"); // OnGet not called, so RequestId is null
+            var model = CreateErrorModel("x");
             Assert.IsFalse(model.ShowRequestId);
         }
 

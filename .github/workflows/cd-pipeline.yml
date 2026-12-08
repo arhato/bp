@@ -1,65 +1,53 @@
-name: Build, test and deploy ASP.Net Core app to an Azure Web App
+name: CD Pipeline
 
 env:
     AZURE_WEBAPP_NAME: bpcalculator
-    AZURE_WEBAPP_PACKAGE_PATH: "./publish"
+    AZURE_WEBAPP_PACKAGE_PATH: "publish"
     DOTNET_VERSION: "10.0.x"
 
 on:
+    workflow_run:
+        workflows: [ "CI pipeline" ]
+        types: [ completed ]
+        branches: [ master ]
     workflow_dispatch:
 
 permissions:
     contents: read
+    actions: read
 
 jobs:
-    build:
-        runs-on: ubuntu-latest
-        
-        steps:
-            -   uses: actions/checkout@v7
-
-            -   name: Set up .NET Core
-                uses: actions/setup-dotnet@v6
-                with:
-                    dotnet-version: ${{ env.DOTNET_VERSION }}
-
-            -   name: Set up dependency caching for faster builds
-                uses: actions/cache@v6
-                with:
-                    path: ~/.nuget/packages
-                    key: ${{ runner.os }}-nuget-${{ hashFiles('**/packages.lock.json') }}
-                    restore-keys: |
-                        ${{ runner.os }}-nuget-
-
-            -   name: Build with dotnet
-                run: dotnet build --configuration Release
-
-            -   name: dotnet publish
-                run: dotnet publish ./BPCalculator/BPCalculator.csproj -c Release -o ./publish
-
-            -   name: Upload artifact for deployment job
-                uses: actions/upload-artifact@v7
-                with:
-                    name: .net-app
-                    path: ./publish
-    
     deploy:
-        permissions:
-            contents: none
+        name: Deploy to Azure
+        if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion =='success'
         runs-on: ubuntu-latest
-        needs:
-            - build
-            
         environment:
             name: "Development"
             url: ${{ steps.deploy-to-webapp.outputs.webapp-url }}
         
         steps:
-            -   name: Download artifact from build job
+            -   name: Download artifact from CI pipeline
+                if: github.event_name == 'workflow_run'
                 uses: actions/download-artifact@v8
                 with:
-                    name: .net-app
-                    path: ./publish
+                    name: bpcalculator
+                    path: publish
+                    run-id: ${{ github.event.workflow_run.id }}
+                    github-token: ${{secrets.GITHUB_TOKEN}}
+
+            -   name: checkout (manual)
+                if: github.event_name == 'workflow_dispatch'
+                uses: actions/checkout@v7
+
+            -   name: Set up .NET Core(manual)
+                if: github.event_name == 'workflow_dispatch'
+                uses: actions/setup-dotnet@v6
+                with:
+                    dotnet-version: ${{ env.DOTNET_VERSION }}
+
+            -   name: dotnet publish(manual)
+                if: github.event_name == 'workflow_dispatch'
+                run: dotnet publish ./BPCalculator/BPCalculator.csproj -c Release -o publish
 
             -   name: Deploy to Azure Web App
                 id: deploy-to-webapp
@@ -68,7 +56,7 @@ jobs:
                     app-name: ${{ env.AZURE_WEBAPP_NAME }}
                     publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
                     package: ${{ env.AZURE_WEBAPP_PACKAGE_PATH }}
-                    
+    
     performance:
         name: Performance test on staging (k6)
         needs: deploy
@@ -98,13 +86,13 @@ jobs:
                 uses: zaproxy/action-baseline@v0.15.0
                 with:
                     target: ${{ vars.BASE_URL }}
-#                    rules_file_name: .zap/rules.tsv
+                    #                    rules_file_name: .zap/rules.tsv
                     allow_issue_writing: false
     e2e:
         name: E2E tests (Playwright)
         needs: deploy
         runs-on: ubuntu-latest
-        environment: Development             
+        environment: Development
         steps:
             -   uses: actions/checkout@v7
 
