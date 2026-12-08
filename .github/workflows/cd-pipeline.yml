@@ -14,8 +14,7 @@ on:
 
 permissions:
     contents: read
-    actions: read
-
+        
 jobs:
     deploy:
         name: Deploy to Azure
@@ -24,7 +23,8 @@ jobs:
         environment:
             name: "Development"
             url: ${{ steps.deploy-to-webapp.outputs.webapp-url }}
-        
+        permissions: 
+            actions: read
         steps:
             -   name: Download artifact from CI pipeline
                 if: github.event_name == 'workflow_run'
