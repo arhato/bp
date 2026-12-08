@@ -73,6 +73,7 @@ jobs:
         name: Performance test on staging (k6)
         needs: deploy
         runs-on: ubuntu-latest
+        environment: "Development"
         steps:
             -   uses: actions/checkout@v7
                 with:
@@ -80,14 +81,15 @@ jobs:
             -   uses: grafana/setup-k6-action@v1
             -   uses: grafana/run-k6-action@v1
                 env:
-                    BASE_URL: ${{ env.BASE_URL }}
+                    BASE_URL: ${{ vars.BASE_URL }}
                 with:
-                    path: K6Tests/loadtest.js
+                    path: K6Test/loadtest.js
 
     pentest:
         name: Pen test on staging (OWASP ZAP)
         needs: deploy
         runs-on: ubuntu-latest
+        environment: "Development"
         steps:
             -   uses: actions/checkout@v7
                 with:
@@ -95,6 +97,28 @@ jobs:
             -   name: ZAP Scan
                 uses: zaproxy/action-baseline@v0.15.0
                 with:
-                    target: ${{ env.BASE_URL }}
-                    rules_file_name: .zap/rules.tsv
-                    allow_issue_writing: false
+                    target: ${{ vars.BASE_URL }}
+#                    rules_file_name: .zap/rules.tsv
+#                    allow_issue_writing: false
+    e2e:
+        name: E2E tests (Playwright)
+        needs: deploy
+        runs-on: ubuntu-latest
+        environment: Development             
+        steps:
+            -   uses: actions/checkout@v7
+
+            -   uses: actions/setup-dotnet@v6
+                with:
+                    dotnet-version: ${{ env.DOTNET_VERSION }}
+
+            -   name: Build E2E tests
+                run: dotnet build E2ETests --configuration Release
+
+            -   name: Install Playwright browser
+                run: pwsh E2ETests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+
+            -   name: Run E2E tests
+                env:
+                    BASE_URL: ${{ vars.BASE_URL }}
+                run: dotnet test E2ETests --configuration Release --no-build --logger "console;verbosity=normal"

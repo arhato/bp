@@ -265,3 +265,5 @@ coveragereport/
 *.feature.cs
 
 .env
+
+k6-report.html
