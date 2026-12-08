@@ -263,3 +263,7 @@ __pycache__/
 # Generated reports
 coveragereport/
 *.feature.cs
+
+.env
+
+k6-report.html

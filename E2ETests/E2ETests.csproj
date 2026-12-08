@@ -19,8 +19,4 @@
         <Using Include="System.Threading.Tasks"/>
     </ItemGroup>
 
-    <ItemGroup>
-      <ProjectReference Include="..\BPCalculator\BPCalculator.csproj" />
-    </ItemGroup>
-
 </Project>

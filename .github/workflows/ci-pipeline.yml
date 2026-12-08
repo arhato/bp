@@ -1,0 +1,175 @@
+name: CI pipeline
+
+env:
+    DOTNET_VERSION: "10.0.x"
+
+on:
+    push:
+        branches:
+            - master
+    pull_request:
+        branches:
+            - master
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    build-test:
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            pull-requests: read     
+            checks: write
+        steps:
+            -   uses: actions/checkout@v7
+                with:
+                    fetch-depth: 0
+
+            -   name: Set up .NET Core
+                uses: actions/setup-dotnet@v6
+                with:
+                    dotnet-version: ${{ env.DOTNET_VERSION }}
+
+            -   name: Set up JAVA Core
+                uses: actions/setup-java@v6
+                with:
+                    distribution: temurin
+                    java-version: '25'
+                    
+            -   name: Install tools
+                run: |
+                  dotnet tool install --global dotnet-sonarscanner
+                  dotnet tool install --global dotnet-reportgenerator-globaltool
+
+            -   name: Sonar begin
+                env:
+                    SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+                run: >
+                    dotnet sonarscanner begin
+                    /k:"arhato_bp"
+                    /o:"arhato"
+                    /d:sonar.token="$SONAR_TOKEN"
+                    /d:sonar.host.url="https://sonarcloud.io"
+                    /d:sonar.exclusions="**/wwwroot/lib/**"
+                    /d:sonar.cs.opencover.reportsPaths="TestResults/**/coverage.opencover.xml"
+                    /d:sonar.cs.vstest.reportsPaths="TestResults/*.trx"
+                    /d:sonar.coverage.exclusions="**/Program.cs,**/Startup.cs,**/*.cshtml,**/K6Test/**"
+                    /d:sonar.qualitygate.wait=true
+                  
+            -   name: Build
+                run: dotnet build --configuration Release --no-incremental
+                
+            -   name: Unit & BDD tests                                      
+                run: >
+                    dotnet test --configuration Release --no-build
+                    --filter "FullyQualifiedName!~E2ETests"
+                    --settings coverlet.runsettings
+                    --collect:"XPlat Code Coverage"
+                    --results-directory TestResults
+                    --logger trx
+                    
+            -   name: Sonar end (fails if the quality gate fails)
+                if: always()                                                 
+                env:
+                  SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+                run: dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
+
+            -   name: Test report                                            
+                if: always()
+                uses: dorny/test-reporter@v2
+                with:
+                  name: Test results
+                  path: TestResults/*.trx
+                  reporter: dotnet-trx
+
+            -   name: Coverage summary                                      
+                if: always()
+                run: |
+                  reportgenerator -reports:"TestResults/**/coverage.cobertura.xml" -targetdir:coveragereport -reporttypes:"Html;MarkdownSummaryGithub"
+                  cat coveragereport/SummaryGithub.md >> $GITHUB_STEP_SUMMARY
+
+            -   name: Upload coverage report                                 
+                if: always()
+                uses: actions/upload-artifact@v7
+                with:
+                  name: coverage-report
+                  path: coveragereport
+                  
+    security:
+        name: Dependency & secret scanning
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            pull-requests: write          
+        steps:
+            -   uses: actions/checkout@v7
+                with:
+                    fetch-depth: 0      
+
+            -   name: Set up .NET
+                uses: actions/setup-dotnet@v6
+                with:
+                    dotnet-version: ${{ env.DOTNET_VERSION }}
+
+            -   name: Check for vulnerable NuGet packages
+                run: |
+                    dotnet restore
+                    dotnet list package --vulnerable --include-transitive 2>&1 | tee vulnerable.txt
+                    if grep -q "has the following vulnerable packages" vulnerable.txt; then
+                        echo "::error::Vulnerable NuGet packages found"
+                        exit 1
+                    fi
+
+            -   name: Scan for committed secrets
+                uses: gitleaks/gitleaks-action@v2
+                env:
+                    GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+            -   name: Dependency review
+                if: github.event_name == 'pull_request'
+                uses: actions/dependency-review-action@v4
+                with:
+                    fail-on-severity: moderate
+                    comment-summary-in-pr: always
+
+    codeql:
+        name: CodeQL (SAST)
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            security-events: write      
+        steps:
+            -   uses: actions/checkout@v7
+
+            -   name: Initialise CodeQL
+                uses: github/codeql-action/init@v4
+                with:
+                    languages: csharp
+                    build-mode: none
+
+            -   name: Analyse
+                uses: github/codeql-action/analyze@v4
+                
+    publish:
+        name: Publish artifact
+        needs: [ build-test, security, codeql ]
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        runs-on: ubuntu-latest
+        steps:
+            -   uses: actions/checkout@v7
+
+            -   name: Set up .NET
+                uses: actions/setup-dotnet@v6
+                with:
+                    dotnet-version: ${{ env.DOTNET_VERSION }}
+
+            -   name: Publish
+                run: dotnet publish BPCalculator/BPCalculator.csproj --configuration Release --output publish
+
+            -   name: Upload artifact
+                uses: actions/upload-artifact@v7
+                with:
+                    name: bpcalculator
+                    path: publish
