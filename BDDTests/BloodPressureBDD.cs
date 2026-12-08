@@ -6,7 +6,7 @@ using Reqnroll;
 namespace BDDTests;
 
 [Binding]
-public sealed class BloodPressureSteps
+public sealed class BloodPressureBDD
 {
     private readonly BloodPressure _reading = new();
     private BPCategory _category;

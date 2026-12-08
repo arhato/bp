@@ -1,7 +1,7 @@
 ﻿namespace E2ETests;
 
 [TestClass]
-public class Test1 : PageTest
+public class BloodPressureE2E : PageTest
 {
     [TestMethod]
     public async Task HomepageHasPlaywrightInTitleAndGetStartedLinkLinkingToTheIntroPage()
