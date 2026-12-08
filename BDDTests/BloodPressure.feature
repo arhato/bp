@@ -1,41 +1,49 @@
-Feature: Blood Pressure calculations
+Feature: Blood pressure category
 
-Scenario: Successful value on high bp entry
-    Given User is in the home page
-    And User enters "" for Sys and "" for Dia
-    When User clicks submit
-    Then Answer should be High
+Scenario Outline: Categorise a valid reading
+    Given a systolic reading of <systolic>
+    And a diastolic reading of <diastolic>
+    When the reading is categorised
+    Then the category should be "<category>"
 
-Scenario: Successful value on pre-high bp entry
-    Given User is in the home page
-    And User enters "" for Sys and "" for Dia
-    When User clicks submit
-    Then Answer should be Pre-High   
+Examples:
+    | systolic | diastolic | category |
+    |       70 |        40 | Low      |
+    |       89 |        59 | Low      |
+    |       90 |        60 | Ideal    |
+    |      119 |        79 | Ideal    |
+    |      120 |        70 | PreHigh  |
+    |      110 |        80 | PreHigh  |
+    |      140 |        70 | High     |
+    |      130 |        90 | High     |
+    |      190 |       100 | High     |
 
-Scenario: Successful value on ideal bp entry
-    Given User is in the home page
-    And User enters "" for Sys and "" for Dia
-    When User clicks submit
-    Then Answer should be Ideal   
+Scenario Outline: Reject readings outside the allowed range
+    Given a systolic reading of <systolic>
+    And a diastolic reading of <diastolic>
+    When the reading is validated
+    Then the reading should be rejected with the message "<message>"
 
-Scenario: Successful value on low bp entry
-    Given User is in the home page
-    And User enters "" for Sys and "" for Dia
-    When User clicks submit
-    Then Answer should be Low
-    
-Scenario: Successful error message on invalid high range
-    Given User is in the home page
-    And User enters "" for Sys and "" for Dia
-    Then Error message should be displayed
-   
-Scenario: Successful value on low bp entry frontend
-    Given User is in the home page
-    And User enters "" for Sys and "" for Dia
-    Then Error message should be displayed
-    
-Scenario: Successful error message when Dis value is higher
-    Given User is in the home page
-    And User enters "" for Sys and "" for Dia
-    When User clicks submit
-    Then Error message should be displayed
+Examples:
+    | systolic | diastolic | message                 |
+    |       69 |        50 | Invalid Systolic Value  |
+    |      191 |        50 | Invalid Systolic Value  |
+    |      120 |        39 | Invalid Diastolic Value |
+    |      120 |       101 | Invalid Diastolic Value |
+
+Scenario Outline: Systolic must be higher than diastolic
+    Given a systolic reading of <systolic>
+    And a diastolic reading of <diastolic>
+    When the reading is submitted
+    Then the reading should be rejected with the message "Systolic must be greater than Diastolic"
+
+Examples:
+    | systolic | diastolic |
+    |       80 |        90 |
+    |       90 |        90 |
+
+Scenario: Accept a valid reading
+    Given a systolic reading of 120
+    And a diastolic reading of 80
+    When the reading is submitted
+    Then the reading should be accepted

@@ -5,10 +5,8 @@
       <DataCollector friendlyName="XPlat code coverage">
         <Configuration>
           <Format>opencover,cobertura</Format>
-          <Exclude>[*Tests]*</Exclude>
-          <Exclude>[BPCalculator]BPCalculator.Pages.*</Exclude>
+          <Exclude>[*Tests]*,[BPCalculator]*.Pages_*</Exclude>
           <ExcludeByFile>**/Program.cs,**/Startup.cs</ExcludeByFile>
-          <ExcludeByFile>**/*.cshtml</ExcludeByFile>
         </Configuration>
       </DataCollector>
     </DataCollectors>
