@@ -46,7 +46,7 @@ public sealed class BloodPressureBDD
 
     [Then("the reading should be rejected with the message {string}")]
     public void ThenTheReadingShouldBeRejectedWithTheMessage(string message) =>
-        Assert.Contains(_errors, message);
+        Assert.Contains(message, _errors);
 
     [Then("the reading should be accepted")]
     public void ThenTheReadingShouldBeAccepted() =>
