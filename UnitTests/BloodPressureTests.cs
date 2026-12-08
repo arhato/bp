@@ -69,7 +69,7 @@ public sealed class BloodPressureTests
         [TestMethod]
         public void OnGet_SetsDefaultReading()
         {
-            var model = new BloodPressureModel();
+            var model = new BloodPressureModel(NullLogger<BloodPressureModel>.Instance);
 
             model.OnGet();
 
@@ -80,7 +80,7 @@ public sealed class BloodPressureTests
         [TestMethod]
         public void OnPost_SystolicHigherThanDiastolic_IsValid()
         {
-            var model = new BloodPressureModel { BP = new BloodPressure { Systolic = 120, Diastolic = 80 } };
+            var model = new BloodPressureModel(NullLogger<BloodPressureModel>.Instance) { BP = new BloodPressure { Systolic = 120, Diastolic = 80 } };
 
             var result = model.OnPost();
 
@@ -93,7 +93,7 @@ public sealed class BloodPressureTests
         [DataRow(90, 90, DisplayName = "Systolic equal to diastolic")]
         public void OnPost_SystolicNotHigherThanDiastolic_AddsModelError(int systolic, int diastolic)
         {
-            var model = new BloodPressureModel
+            var model = new BloodPressureModel(NullLogger<BloodPressureModel>.Instance)
                 { BP = new BloodPressure { Systolic = systolic, Diastolic = diastolic } };
 
             var result = model.OnPost();
