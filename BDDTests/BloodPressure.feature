@@ -46,4 +46,18 @@ Scenario: Accept a valid reading
     Given a systolic reading of 120
     And a diastolic reading of 80
     When the reading is submitted
-    Then the reading should be accepted
+    Then the reading should be accepted    
+Scenario Outline: Show health advice for a reading
+    Given a systolic reading of <systolic>
+    And a diastolic reading of <diastolic>
+    When the reading is categorised
+    Then the advice should be "<advice>"
+
+Examples:
+    | systolic | diastolic | advice                                                                                                    |
+    |       80 |        50 | Your blood pressure is low. If you feel dizzy or faint, speak to your GP.                                 |
+    |      110 |        70 | Your blood pressure is ideal. Keep up a healthy lifestyle.                                                |
+    |      130 |        70 | Your blood pressure is slightly raised. Consider reducing salt, exercising regularly and rechecking soon. |
+    |      150 |        95 | Your blood pressure is high. Please contact your GP or a healthcare professional.                         |
+    
+  

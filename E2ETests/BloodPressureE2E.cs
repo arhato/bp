@@ -48,4 +48,18 @@ public class BloodPressureE2E : PageTest
         await SubmitReadingAsync(90, 95);
         await Expect(Page.GetByText("Systolic must be greater than Diastolic")).ToBeVisibleAsync();
     }
+    
+    [TestMethod]
+    public async Task HighReading_ShowsAdvice()
+    {
+        await SubmitReadingAsync(150, 95);
+        await Expect(Page.GetByText("Please contact your GP or a healthcare professional.")).ToBeVisibleAsync();
+    }
+
+    [TestMethod]
+    public async Task InvalidReading_ShowsNoAdvice()
+    {
+        await SubmitReadingAsync(90, 95);
+        await Expect(Page.GetByText("Your blood pressure is")).ToHaveCountAsync(0);
+    }
 }

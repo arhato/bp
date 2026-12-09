@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 
@@ -40,5 +41,17 @@ namespace BPCalculator
                 return BPCategory.Low;
             }
         }
+        private static readonly IReadOnlyDictionary<BPCategory, string> AdviceByCategory = new Dictionary<BPCategory, string>
+        {
+            [BPCategory.Low] = "Your blood pressure is low. If you feel dizzy or faint, speak to your GP.",
+            [BPCategory.Ideal] = "Your blood pressure is ideal. Keep up a healthy lifestyle.",
+            [BPCategory.PreHigh] = "Your blood pressure is slightly raised. Consider reducing salt, exercising regularly and rechecking soon.",
+            [BPCategory.High] = "Your blood pressure is high. Please contact your GP or a healthcare professional."
+        };
+    
+        public string Advice => AdviceByCategory[Category];
+
+        public static bool HasAdviceFor(BPCategory category) => AdviceByCategory.ContainsKey(category);
+
     }
 }

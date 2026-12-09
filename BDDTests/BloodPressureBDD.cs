@@ -51,4 +51,8 @@ public sealed class BloodPressureBDD
     [Then("the reading should be accepted")]
     public void ThenTheReadingShouldBeAccepted() =>
         Assert.AreEqual(0, _errors.Count, string.Join(", ", _errors));
+    
+    [Then("the advice should be {string}")]
+    public void ThenTheAdviceShouldBe(string expected) =>
+        Assert.AreEqual(expected, _reading.Advice);
 }

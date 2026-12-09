@@ -150,4 +150,26 @@ public sealed class BloodPressureTests
             Assert.IsNotNull(model);
         }
     }
+    
+      
+    [TestMethod]
+    [DataRow(80, 50, "Your blood pressure is low. If you feel dizzy or faint, speak to your GP.")]
+    [DataRow(110, 70, "Your blood pressure is ideal. Keep up a healthy lifestyle.")]
+    [DataRow(130, 70, "Your blood pressure is slightly raised. Consider reducing salt, exercising regularly and rechecking soon.")]
+    [DataRow(150, 95, "Your blood pressure is high. Please contact your GP or a healthcare professional.")]
+    public void Advice_ReturnsAdviceForCategory(int systolic, int diastolic, string expected)
+    {
+        var bp = new BloodPressure { Systolic = systolic, Diastolic = diastolic };
+
+        Assert.AreEqual(expected, bp.Advice);
+    }
+
+    [TestMethod]
+    public void Advice_EveryCategoryHasAdvice()
+    {
+        foreach (var category in Enum.GetValues<BPCategory>())
+        {
+            Assert.IsTrue(BloodPressure.HasAdviceFor(category), $"No advice defined for {category}");
+        }
+    }
 }
