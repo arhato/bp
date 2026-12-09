@@ -132,7 +132,7 @@ jobs:
                 uses: actions/dependency-review-action@v4
                 with:
                     fail-on-severity: moderate
-                    comment-summary-in-pr: always
+                    comment-summary-in-pr: never
 
     codeql:
         name: CodeQL (SAST)
