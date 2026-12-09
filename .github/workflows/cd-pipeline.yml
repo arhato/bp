@@ -1,7 +1,6 @@
 name: CD Pipeline
 
 env:
-    AZURE_WEBAPP_NAME: bpcalculator
     AZURE_WEBAPP_PACKAGE_PATH: "publish"
     DOTNET_VERSION: "10.0.x"
 
@@ -12,19 +11,18 @@ on:
         branches: [ master ]
     workflow_dispatch:
 
-permissions:
-    contents: read
-
-jobs:
-    deploy:
-        name: Deploy to Azure
-        if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion =='success'
+jobs:                    
+    deploy-staging:
+#        staging
+        name: Deploy to Azure staging
+        if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion =='success' && github.event.workflow_run.event == 'push')
         runs-on: ubuntu-latest
         environment:
-            name: "Production"
-            url: ${{ steps.deploy-to-webapp.outputs.webapp-url }}
+            name: "Development"
+            url: ${{ vars.BASE_URL }}
         permissions:
             actions: read
+            contents: read
         steps:
             -   name: Download artifact from CI pipeline
                 if: github.event_name == 'workflow_run'
@@ -34,53 +32,53 @@ jobs:
                     path: publish
                     run-id: ${{ github.event.workflow_run.id }}
                     github-token: ${{secrets.GITHUB_TOKEN}}
-
-            -   name: checkout (manual)
+                    
+            -   name: Checkout on manual run
                 if: github.event_name == 'workflow_dispatch'
                 uses: actions/checkout@v7
-
-            -   name: Set up .NET Core(manual)
+                
+            -   name: Setup dotnet on manual run
                 if: github.event_name == 'workflow_dispatch'
                 uses: actions/setup-dotnet@v6
                 with:
                     dotnet-version: ${{ env.DOTNET_VERSION }}
-
-            -   name: dotnet publish(manual)
+                    
+            -   name: Publish on manual run
                 if: github.event_name == 'workflow_dispatch'
-                run: dotnet publish ./BPCalculator/BPCalculator.csproj -c Release -o publish
-
-            -   name: Deploy to Azure Web App
-                id: deploy-to-webapp
+                run: dotnet publish BPCalculator/BPCalculator.csproj -c Release -o publish
+                
+            -   name: Upload on manual run
+                if: github.event_name == 'workflow_dispatch'
+                uses: actions/upload-artifact@v7
+                with:
+                    name: bpcalculator
+                    path: ${{ env.AZURE_WEBAPP_PACKAGE_PATH}}
+                    
+            -   name: Download artifact from this run (manual)
+                if: github.event_name == 'workflow_dispatch'
+                uses: actions/download-artifact@v8
+                with:
+                    name: bpcalculator
+                    path: ${{ env.AZURE_WEBAPP_PACKAGE_PATH }}
+            
+            -   name: Deploy to Staging Web App
                 uses: azure/webapps-deploy@v2
                 with:
-                    app-name: ${{ env.AZURE_WEBAPP_NAME }}
+                    app-name: ${{ vars.AZURE_WEBAPP_NAME }}
                     publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
                     package: ${{ env.AZURE_WEBAPP_PACKAGE_PATH }}
             
             -   name: Wait for the app to be ready
                 run: curl -fsS --retry 15 --retry-delay 10 --retry-all-errors "${{ vars.BASE_URL }}" | grep "BP Category Calculator"
     
-    performance:
-        name: Performance test on staging (k6)
-        needs: [ deploy, e2e, pentest ]
-        runs-on: ubuntu-latest
-        environment: "Development"
-        steps:
-            -   uses: actions/checkout@v7
-                with:
-                    ref: ${{ github.event.workflow_run.head_sha }}
-            -   uses: grafana/setup-k6-action@v1
-            -   uses: grafana/run-k6-action@v1
-                env:
-                    BASE_URL: ${{ vars.BASE_URL }}
-                with:
-                    path: K6Test/loadtest.js
-
     pentest:
         name: Pen test on staging (OWASP ZAP)
-        needs: deploy
+        needs: deploy-staging
         runs-on: ubuntu-latest
         environment: "Development"
+        permissions: 
+            contents: read
+            issues: write
         steps:
             -   uses: actions/checkout@v7
                 with:
@@ -89,16 +87,19 @@ jobs:
                 uses: zaproxy/action-baseline@v0.15.0
                 with:
                     target: ${{ vars.BASE_URL }}
-                    #                    rules_file_name: .zap/rules.tsv
-                    allow_issue_writing: false
+                    allow_issue_writing: true
+                    
     e2e:
-        name: E2E tests (Playwright)
-        needs: deploy
+        name: E2E tests on staging(Playwright)
+        needs: deploy-staging
         runs-on: ubuntu-latest
         environment: Development
+        permissions: 
+            contents: read
         steps:
             -   uses: actions/checkout@v7
-
+                with:
+                    ref: ${{ github.event.workflow_run.head_sha }}
             -   uses: actions/setup-dotnet@v6
                 with:
                     dotnet-version: ${{ env.DOTNET_VERSION }}
@@ -113,3 +114,60 @@ jobs:
                 env:
                     BASE_URL: ${{ vars.BASE_URL }}
                 run: dotnet test E2ETests --configuration Release --no-build --logger "console;verbosity=normal"
+    
+    performance:
+        name: Performance test on staging (k6)
+        needs: [ e2e, pentest ]
+        runs-on: ubuntu-latest
+        environment: "Development"
+        permissions:
+            contents: read
+        steps:
+            -   uses: actions/checkout@v7
+                with:
+                    ref: ${{ github.event.workflow_run.head_sha }}
+                    
+            -   uses: grafana/setup-k6-action@v1
+                
+            -   uses: grafana/run-k6-action@v1
+                env:
+                    BASE_URL: ${{ vars.BASE_URL }}
+                with:
+                    path: K6Test/loadtest.js
+   
+    deploy-production:
+        #        production
+        name: Deploy to Azure production
+        needs: performance
+        runs-on: ubuntu-latest
+        environment:
+            name: "Production"
+            url: ${{ vars.BASE_URL }}
+        permissions:
+            actions: read
+        steps:
+            -   name: Download artifact from CI pipeline
+                if: github.event_name == 'workflow_run'
+                uses: actions/download-artifact@v8
+                with:
+                    name: bpcalculator
+                    path: publish
+                    run-id: ${{ github.event.workflow_run.id }}
+                    github-token: ${{secrets.GITHUB_TOKEN}}
+
+            -   name: Download artifact from this run (manual)
+                if: github.event_name == 'workflow_dispatch'
+                uses: actions/download-artifact@v8
+                with:
+                    name: bpcalculator
+                    path: publish
+                    
+            -   name: Deploy to Production Web App
+                uses: azure/webapps-deploy@v2
+                with:
+                    app-name: ${{ vars.AZURE_WEBAPP_NAME }}
+                    publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+                    package: ${{ env.AZURE_WEBAPP_PACKAGE_PATH }}
+
+            -   name: Wait for the app to be ready
+                run: curl -fsS --retry 15 --retry-delay 10 --retry-all-errors "${{ vars.BASE_URL }}" | grep "BP Category Calculator"
